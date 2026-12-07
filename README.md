@@ -30,4 +30,4 @@ Detalle completo y pruebas de la rúbrica: **GUIA_PASO_A_PASO.md**
 
 Usuarios de prueba: `admin@distristore.com / admin123` (admin) · `cliente@distristore.com / cliente123` (cliente)
 
-Repositorio: _(agregar enlace al repositorio individual)_
+Repositorio: https://github.com/SalyC15/DistriStore_36_Melany_Cevallos.git
