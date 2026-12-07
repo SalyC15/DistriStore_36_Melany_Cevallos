@@ -8,7 +8,7 @@ import threading
 
 import requests
 
-BASE = sys.argv[1] if len(sys.argv) > 1 else "http://192.168.100.50"
+BASE = sys.argv[1] if len(sys.argv) > 1 else "http://192.168.100.200"
 
 login = requests.post(f"{BASE}/api/auth/login",
                       json={"correo": "admin@distristore.com", "password": "admin123"})

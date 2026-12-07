@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions name="FacturacionService"
+    targetNamespace="http://distristore.com/facturacion"
+    xmlns:tns="http://distristore.com/facturacion"
+    xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+    xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+    xmlns="http://schemas.xmlsoap.org/wsdl/">
+
+  <!-- 1. Tipos de datos: qué se envía y qué se recibe -->
+  <types>
+    <xsd:schema targetNamespace="http://distristore.com/facturacion" elementFormDefault="unqualified">
+      <xsd:element name="GenerarFactura">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="numero" type="xsd:string"/>
+            <xsd:element name="fecha" type="xsd:string"/>
+            <xsd:element name="cliente">
+              <xsd:complexType>
+                <xsd:sequence>
+                  <xsd:element name="nombre" type="xsd:string"/>
+                  <xsd:element name="cedula_ruc" type="xsd:string"/>
+                  <xsd:element name="correo" type="xsd:string"/>
+                  <xsd:element name="direccion" type="xsd:string"/>
+                </xsd:sequence>
+              </xsd:complexType>
+            </xsd:element>
+            <xsd:element name="productos">
+              <xsd:complexType>
+                <xsd:sequence>
+                  <xsd:element name="producto" maxOccurs="unbounded">
+                    <xsd:complexType>
+                      <xsd:sequence>
+                        <xsd:element name="nombre" type="xsd:string"/>
+                        <xsd:element name="cantidad" type="xsd:int"/>
+                        <xsd:element name="precio_unitario" type="xsd:decimal"/>
+                      </xsd:sequence>
+                    </xsd:complexType>
+                  </xsd:element>
+                </xsd:sequence>
+              </xsd:complexType>
+            </xsd:element>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+      <!-- La respuesta trae la factura XML (Cabecera, Cliente, Detalle, Totales, Estado) -->
+      <xsd:element name="GenerarFacturaResponse" type="xsd:anyType"/>
+    </xsd:schema>
+  </types>
+
+  <!-- 2. Mensajes -->
+  <message name="GenerarFacturaRequest">
+    <part name="parameters" element="tns:GenerarFactura"/>
+  </message>
+  <message name="GenerarFacturaResponse">
+    <part name="parameters" element="tns:GenerarFacturaResponse"/>
+  </message>
+
+  <!-- 3. Operación que ofrece el servicio -->
+  <portType name="FacturacionPortType">
+    <operation name="GenerarFactura">
+      <input message="tns:GenerarFacturaRequest"/>
+      <output message="tns:GenerarFacturaResponse"/>
+    </operation>
+  </portType>
+
+  <binding name="FacturacionBinding" type="tns:FacturacionPortType">
+    <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+    <operation name="GenerarFactura">
+      <soap:operation soapAction="GenerarFactura"/>
+      <input><soap:body use="literal"/></input>
+      <output><soap:body use="literal"/></output>
+    </operation>
+  </binding>
+
+  <!-- 4. Dirección del servicio -->
+  <service name="FacturacionService">
+    <port name="FacturacionPort" binding="tns:FacturacionBinding">
+      <soap:address location="http://127.0.0.1:PUERTO/soap"/>
+    </port>
+  </service>
+</definitions>

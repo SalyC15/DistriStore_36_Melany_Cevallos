@@ -1,7 +1,4 @@
-# =========================================================
-# Servicio de INVENTARIO (REST) - Puerto 5003
-# CRUD de categorías, productos, sucursales e inventarios
-# =========================================================
+
 import os
 
 import psycopg2
@@ -14,7 +11,6 @@ app = Flask(__name__)
 app.json.ensure_ascii = False
 
 
-# ---------- Manejo de errores de base de datos ----------
 @app.errorhandler(psycopg2.OperationalError)
 def bd_no_disponible(e):
     return jsonify({"error": "La base de datos principal no está disponible. "
@@ -149,7 +145,6 @@ def desactivar_producto(id):
     return jsonify({"mensaje": "Producto desactivado", "producto": fila})
 
 
-# =================== SUCURSALES ===================
 @app.route("/api/sucursales", methods=["GET"])
 @token_requerido()
 def listar_sucursales():
@@ -221,7 +216,6 @@ def inventario_sucursal(id):
     return jsonify({"sucursal": sucursal, "inventario": productos})
 
 
-# =================== INVENTARIOS ===================
 @app.route("/api/inventarios", methods=["GET"])
 @token_requerido()
 def listar_inventarios():
@@ -251,7 +245,6 @@ def crear_inventario():
     error = validar_inventario(datos)
     if error:
         return jsonify({"error": error}), 400
-    # Si ya existe sucursal-producto la BD responde 409 (restricción UNIQUE)
     fila = ejecutar("""INSERT INTO inventarios (sucursal_id, producto_id, stock)
                        VALUES (%s, %s, %s) RETURNING *""",
                     (datos["sucursal_id"], datos["producto_id"], datos["stock"]))
@@ -276,8 +269,6 @@ def modificar_inventario(id):
 @app.route("/api/inventarios/<int:id>", methods=["DELETE"])
 @token_requerido(["admin"])
 def eliminar_inventario(id):
-    # Un registro de inventario no es referenciado por otras tablas,
-    # por eso se puede eliminar físicamente.
     fila = ejecutar("DELETE FROM inventarios WHERE id=%s RETURNING *", (id,))
     if not fila:
         return jsonify({"error": "Inventario no encontrado"}), 404

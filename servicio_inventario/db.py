@@ -1,4 +1,3 @@
-# Conexión a Supabase (PostgreSQL). La cadena de conexión viene del archivo .env
 import os
 import queue
 import time
@@ -9,18 +8,13 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-# Para que los NUMERIC de PostgreSQL lleguen como float y se puedan pasar a JSON
 DEC2FLOAT = psycopg2.extensions.new_type(
     psycopg2.extensions.DECIMAL.values, "DEC2FLOAT",
     lambda valor, cur: float(valor) if valor is not None else None)
 psycopg2.extensions.register_type(DEC2FLOAT)
 
-
-# ---------- Reutilizar conexiones ----------
-# Abrir una conexión nueva a Supabase tarda ~1.5 s. Un pedido hace muchas consultas,
-# así que en vez de cerrar la conexión la guardamos para la siguiente consulta.
 _libres = queue.LifoQueue()
-MAX_LIBRES = 2   # pocas, para no pasar el límite de conexiones de Supabase
+MAX_LIBRES = 2  
 
 
 class ConexionReutilizable(psycopg2.extensions.connection):
@@ -28,10 +22,10 @@ class ConexionReutilizable(psycopg2.extensions.connection):
         if self.closed:
             return
         try:
-            self.rollback()                 # deja la conexión limpia
+            self.rollback()              
             if _libres.qsize() < MAX_LIBRES:
                 self.ultimo_uso = time.time()
-                _libres.put_nowait(self)    # se guarda en vez de cerrarse
+                _libres.put_nowait(self)    
                 return
         except Exception:
             pass
@@ -39,19 +33,17 @@ class ConexionReutilizable(psycopg2.extensions.connection):
 
 
 def conectar():
-    # 1. Intentar con una conexión guardada (si sigue viva)
     while True:
         try:
             conn = _libres.get_nowait()
         except queue.Empty:
             break
         try:
-            if time.time() - conn.ultimo_uso > 30:   # si estuvo mucho tiempo quieta, se prueba
+            if time.time() - conn.ultimo_uso > 30:  
                 conn.cursor().execute("SELECT 1")
             return conn
         except Exception:
-            psycopg2.extensions.connection.close(conn)   # estaba caída, se descarta
-    # 2. Si no hay, abrir una nueva
+            psycopg2.extensions.connection.close(conn)   
     return psycopg2.connect(os.getenv("DATABASE_URL"), connect_timeout=5,
                             cursor_factory=psycopg2.extras.RealDictCursor,
                             connection_factory=ConexionReutilizable)

@@ -17,6 +17,7 @@ class _PedidoPageState extends State<PedidoPage> {
   List<dynamic> clientes = [];
   List<dynamic> productos = [];
   List<dynamic> sucursales = [];
+  final Map<int, int> stock = {}; // producto_id -> stock total (todas las sucursales)
   List<dynamic> distancias = [];
   final Map<int, int> cantidades = {}; // producto_id -> cantidad
   int? clienteId;
@@ -35,6 +36,12 @@ class _PedidoPageState extends State<PedidoPage> {
       final c = await Api.get("/api/clientes");
       final p = await Api.get("/api/productos");
       final s = await Api.get("/api/sucursales");
+      final inv = await Api.get("/api/inventarios");
+      stock.clear();
+      for (final i in inv) {
+        final id = i["producto_id"] as int;
+        stock[id] = (stock[id] ?? 0) + (i["stock"] as num).toInt();
+      }
       setState(() {
         clientes = c.where((x) => x["estado"] == true).toList();
         // El cliente solo recibe su propio registro: se selecciona solo
@@ -127,6 +134,7 @@ class _PedidoPageState extends State<PedidoPage> {
         distancias = [];
         direccionCtrl.clear();
       });
+      cargar(); // actualiza el stock después del pedido
     } catch (e) {
       if (!mounted) return;
       mostrarMensaje(context, mensajeError(e));
@@ -194,7 +202,12 @@ class _PedidoPageState extends State<PedidoPage> {
             dense: true,
             contentPadding: EdgeInsets.zero,
             title: Text(p["nombre"]),
-            subtitle: Text("\$${p['precio']}"),
+            subtitle: Text(
+              (stock[p["id"]] ?? 0) == 0
+                  ? "\$${p['precio']}  ·  Agotado"
+                  : "\$${p['precio']}  ·  Stock: ${stock[p['id']]}",
+              style: TextStyle(color: (stock[p["id"]] ?? 0) == 0 ? Colors.red : null),
+            ),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -209,7 +222,10 @@ class _PedidoPageState extends State<PedidoPage> {
                 ),
                 IconButton(
                   icon: const Icon(Icons.add_circle_outline),
-                  onPressed: () => cambiarCantidad(p["id"], 1),
+                  // No deja pedir más de lo que hay en stock
+                  onPressed: (cantidades[p["id"]] ?? 0) < (stock[p["id"]] ?? 0)
+                      ? () => cambiarCantidad(p["id"], 1)
+                      : null,
                 ),
               ],
             ),

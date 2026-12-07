@@ -1,8 +1,3 @@
--- =========================================================
--- DistriStore 360 - Esquema de base de datos (Supabase / PostgreSQL)
--- Ejecutar en Supabase: SQL Editor -> New query -> pegar y Run
--- =========================================================
-
 DROP TABLE IF EXISTS despachos, facturas, detalle_pedido, pedidos, inventarios,
                      productos, categorias, sucursales, clientes, usuarios CASCADE;
 
@@ -34,7 +29,7 @@ CREATE TABLE inventarios (
     id           SERIAL PRIMARY KEY,
     sucursal_id  INT NOT NULL REFERENCES sucursales(id),
     producto_id  INT NOT NULL REFERENCES productos(id),
-    stock        INT NOT NULL DEFAULT 0 CHECK (stock >= 0),   -- nunca negativo
+    stock        INT NOT NULL DEFAULT 0 CHECK (stock >= 0),  
     CONSTRAINT uq_sucursal_producto UNIQUE (sucursal_id, producto_id)
 );
 
@@ -44,7 +39,7 @@ CREATE TABLE clientes (
     nombres   VARCHAR(150) NOT NULL,
     correo    VARCHAR(150) NOT NULL,
     telefono  VARCHAR(15)  NOT NULL,
-    estado    BOOLEAN NOT NULL DEFAULT TRUE   -- para eliminacion logica
+    estado    BOOLEAN NOT NULL DEFAULT TRUE   
 );
 
 CREATE TABLE pedidos (
@@ -73,7 +68,7 @@ CREATE TABLE detalle_pedido (
 
 CREATE TABLE facturas (
     id         SERIAL PRIMARY KEY,
-    pedido_id  INT NOT NULL UNIQUE REFERENCES pedidos(id),  -- UNIQUE: impide facturas duplicadas
+    pedido_id  INT NOT NULL UNIQUE REFERENCES pedidos(id),  
     numero     VARCHAR(20) NOT NULL UNIQUE,
     subtotal   NUMERIC(10,2) NOT NULL,
     impuesto   NUMERIC(10,2) NOT NULL,
@@ -83,7 +78,7 @@ CREATE TABLE facturas (
 
 CREATE TABLE despachos (
     id                SERIAL PRIMARY KEY,
-    pedido_id         INT NOT NULL UNIQUE REFERENCES pedidos(id),  -- un despacho por pedido
+    pedido_id         INT NOT NULL UNIQUE REFERENCES pedidos(id),  
     direccion         VARCHAR(200) NOT NULL,
     latitud_destino   NUMERIC(9,6) NOT NULL,
     longitud_destino  NUMERIC(9,6) NOT NULL,
