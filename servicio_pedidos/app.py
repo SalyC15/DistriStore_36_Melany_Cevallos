@@ -1,8 +1,4 @@
-# =========================================================
-# Servicio de PEDIDOS (REST) - puertos 5001 (VM1) y 5002 (VM2)
-# Login con JWT, clientes, pedidos, facturación (llama al SOAP),
-# historial (MongoDB) y health.
-# =========================================================
+
 import datetime
 import os
 import xml.etree.ElementTree as ET
@@ -30,7 +26,7 @@ FACTURACION_URL = os.getenv("FACTURACION_URL", "http://127.0.0.1:5004/soap")
 
 @app.after_request
 def agregar_instancia(respuesta):
-    respuesta.headers["X-Instancia"] = INSTANCIA   # para ver qué instancia respondió
+    respuesta.headers["X-Instancia"] = INSTANCIA  
     return respuesta
 
 
@@ -52,7 +48,6 @@ def sin_permiso(cliente_id):
     return cid is not None and cid != cliente_id
 
 
-# =================== HEALTH Y LOGIN ===================
 @app.route("/api/health")
 def health():
     return jsonify({"estado": "OK", "instancia": INSTANCIA, "puerto": PUERTO,
@@ -76,7 +71,6 @@ def login():
                     "expiracion": expiracion.isoformat()})
 
 
-# =================== CLIENTES (CRUD, solo admin modifica) ===================
 def validar_cliente(datos):
     for campo in ["cedula", "nombres", "correo", "telefono"]:
         if not datos.get(campo):
@@ -92,7 +86,7 @@ def validar_cliente(datos):
 @token_requerido()
 def listar_clientes():
     cid = cliente_actual()
-    if cid is not None:   # el cliente solo ve su propio registro
+    if cid is not None:   
         return jsonify(consultar("SELECT * FROM clientes WHERE id=%s", (cid,)))
     return jsonify(consultar("SELECT * FROM clientes ORDER BY id"))
 
@@ -129,7 +123,6 @@ def desactivar_cliente(id):
     return jsonify({"mensaje": "Cliente desactivado"}) if fila else (jsonify({"error": "Cliente no encontrado"}), 404)
 
 
-# =================== PEDIDOS ===================
 def armar_evento(pedido_id):
     """Datos del pedido que se envían a Kafka (y de ahí a MongoDB)."""
     pedido = consultar("""
@@ -152,19 +145,17 @@ def crear_pedido():
     cliente_id = datos.get("cliente_id")
     destino = datos.get("destino") or {}
 
-    # El cliente solo puede pedir a su nombre
     cid = cliente_actual()
     if cid == 0:
         return jsonify({"error": "Su usuario no tiene un cliente asociado"}), 403
     if cid:
         cliente_id = cid
 
-    # ---- 1. Validaciones ----
     if not cliente_id or not datos.get("productos"):
         return jsonify({"error": "cliente_id y productos son obligatorios"}), 400
     if not destino.get("direccion") or destino.get("latitud") is None or destino.get("longitud") is None:
         return jsonify({"error": "Debe seleccionar el destino de entrega en el mapa"}), 400
-    cantidades = {}   # producto_id -> cantidad
+    cantidades = {}  
     try:
         for item in datos["productos"]:
             pid, cant = int(item["producto_id"]), int(item["cantidad"])
@@ -181,12 +172,10 @@ def crear_pedido():
     if len(productos) != len(cantidades):
         return jsonify({"error": "Algún producto no existe o está inactivo"}), 400
 
-    # ---- 2. Total calculado en el servidor con los precios de la BD ----
     detalles = [(pid, cant, productos[pid]["precio"], round(productos[pid]["precio"] * cant, 2))
                 for pid, cant in sorted(cantidades.items())]
     total = round(sum(d[3] for d in detalles), 2)
 
-    # ---- 3. Sucursales ordenadas por distancia (servicio de logística) ----
     try:
         r = requests.post(f"{LOGISTICA_URL}/api/logistica/distancias", json=destino,
                           headers={"Authorization": request.headers["Authorization"]}, timeout=5)
@@ -195,15 +184,13 @@ def crear_pedido():
     except requests.RequestException:
         return jsonify({"error": "El servicio de logística no está disponible"}), 503
 
-    # ---- 4. Transacción: probar desde la sucursal más cercana ----
     conn = conectar()
     try:
         cur = conn.cursor()
         for sucursal in sucursales:
             hay_stock = True
             for pid, cant, precio, subtotal in detalles:
-                # Solo descuenta si alcanza el stock. Si otro pedido usa la misma fila,
-                # PostgreSQL lo hace esperar (así se resuelve la concurrencia).
+               
                 cur.execute("""UPDATE inventarios SET stock = stock - %s
                                WHERE sucursal_id=%s AND producto_id=%s AND stock >= %s""",
                             (cant, sucursal["sucursal_id"], pid, cant))
@@ -211,7 +198,7 @@ def crear_pedido():
                     hay_stock = False
                     break
             if not hay_stock:
-                conn.rollback()   # deshace lo descontado en esta sucursal y prueba la siguiente
+                conn.rollback()  
                 continue
 
             cur.execute("""INSERT INTO pedidos (cliente_id, sucursal_id, total, distancia_km,
@@ -223,14 +210,13 @@ def crear_pedido():
             for pid, cant, precio, subtotal in detalles:
                 cur.execute("INSERT INTO detalle_pedido (pedido_id, producto_id, cantidad, precio, subtotal) "
                             "VALUES (%s,%s,%s,%s,%s)", (pedido_id, pid, cant, precio, subtotal))
-            conn.commit()   # <- aquí el pedido queda confirmado
+            conn.commit()  
             break
         else:
             return jsonify({"error": "Stock insuficiente: ninguna sucursal tiene todos los productos"}), 409
     finally:
         conn.close()
 
-    # ---- 5. Después del COMMIT: Kafka, luego factura (SOAP) y despacho ----
     publicar_pedido(armar_evento(pedido_id))
     resultado, codigo = facturar_y_despachar(pedido_id)
     return jsonify({"mensaje": "Pedido confirmado", "pedido_id": pedido_id,
@@ -267,7 +253,6 @@ def obtener_pedido(id):
     return jsonify(pedido)
 
 
-# =================== FACTURACIÓN (cliente del servicio SOAP) ===================
 def llamar_soap(pedido, detalles):
     """Envía los datos al servicio SOAP y devuelve la factura XML que responde."""
     productos = "".join(
@@ -289,7 +274,7 @@ def llamar_soap(pedido, detalles):
     r = requests.post(FACTURACION_URL, data=mensaje.encode("utf-8"), timeout=5,
                       headers={"Content-Type": "text/xml; charset=utf-8", "SOAPAction": "GenerarFactura"})
     respuesta = ET.fromstring(r.content)
-    if r.status_code != 200:   # SOAP Fault
+    if r.status_code != 200: 
         raise Exception(respuesta.findtext(".//faultstring"))
     factura = respuesta.find(".//Factura")
     return {"numero": factura.findtext("Cabecera/Numero"),
@@ -314,15 +299,14 @@ def facturar_y_despachar(pedido_id):
             print(f"[SOAP] Error al facturar pedido {pedido_id}: {e}")
             return {"estado": "PENDIENTE_FACTURA",
                     "error": "No se pudo facturar. El pedido quedó pendiente, puede reintentar."}, 502
-        # UNIQUE(pedido_id) + ON CONFLICT: nunca hay dos facturas del mismo pedido
+        
         factura = ejecutar("""INSERT INTO facturas (pedido_id, numero, subtotal, impuesto, total, xml)
                               VALUES (%s,%s,%s,%s,%s,%s) ON CONFLICT (pedido_id) DO NOTHING RETURNING *""",
                            (pedido_id, f["numero"], f["subtotal"], f["impuesto"], f["total"], f["xml"]))
         ejecutar("UPDATE pedidos SET estado='FACTURADO' WHERE id=%s RETURNING id", (pedido_id,))
         factura = factura or consultar("SELECT * FROM facturas WHERE pedido_id=%s", (pedido_id,), uno=True)
-        publicar_pedido(armar_evento(pedido_id))   # actualiza el estado en MongoDB
+        publicar_pedido(armar_evento(pedido_id))   
 
-    # El despacho solo se registra después de facturar
     try:
         r = requests.post(f"{LOGISTICA_URL}/api/despachos", json={"pedido_id": pedido_id}, timeout=5,
                           headers={"Authorization": request.headers["Authorization"]})
@@ -356,13 +340,12 @@ def listar_facturas():
         ORDER BY f.id DESC""", (cliente_actual(),) * 2))
 
 
-# =================== HISTORIAL (MongoDB Atlas, solo lectura) ===================
 @app.route("/api/historial")
 @token_requerido()
 def historial():
     filtro = {}
     cid = cliente_actual()
-    if cid is not None:   # el cliente solo ve su historial (por su cédula)
+    if cid is not None:  
         cliente = consultar("SELECT cedula FROM clientes WHERE id=%s", (cid,), uno=True)
         filtro = {"cedula": cliente["cedula"] if cliente else "-"}
     try:

@@ -4,8 +4,6 @@ import 'package:latlong2/latlong.dart';
 import '../api.dart';
 import 'botones_zoom.dart';
 
-/// Registrar pedido: cliente, productos, cantidades y destino en el mapa.
-/// El servidor verifica stock, asigna la sucursal más cercana y factura.
 class PedidoPage extends StatefulWidget {
   const PedidoPage({super.key});
 
@@ -17,9 +15,9 @@ class _PedidoPageState extends State<PedidoPage> {
   List<dynamic> clientes = [];
   List<dynamic> productos = [];
   List<dynamic> sucursales = [];
-  final Map<int, int> stock = {}; // producto_id -> stock total (todas las sucursales)
+  final Map<int, int> stock = {}; 
   List<dynamic> distancias = [];
-  final Map<int, int> cantidades = {}; // producto_id -> cantidad
+  final Map<int, int> cantidades = {}; 
   int? clienteId;
   LatLng? destino;
   final direccionCtrl = TextEditingController();
@@ -55,7 +53,6 @@ class _PedidoPageState extends State<PedidoPage> {
     }
   }
 
-  /// Al tocar el mapa se marca el destino y se calculan las distancias
   Future<void> seleccionarDestino(LatLng punto) async {
     setState(() => destino = punto);
     try {
@@ -80,7 +77,6 @@ class _PedidoPageState extends State<PedidoPage> {
   }
 
   Future<void> confirmar() async {
-    // Dice exactamente qué falta (al cliente nunca se le pide elegir cliente)
     final faltan = <String>[
       if (Api.esAdmin && clienteId == null) "el cliente",
       if (cantidades.isEmpty) "al menos un producto",
@@ -134,7 +130,7 @@ class _PedidoPageState extends State<PedidoPage> {
         distancias = [];
         direccionCtrl.clear();
       });
-      cargar(); // actualiza el stock después del pedido
+      cargar(); 
     } catch (e) {
       if (!mounted) return;
       mostrarMensaje(context, mensajeError(e));
@@ -143,12 +139,10 @@ class _PedidoPageState extends State<PedidoPage> {
     }
   }
 
-  /// Subtotal estimado con los precios de la lista (el servidor calcula el definitivo)
   double get subtotal => productos
       .where((p) => cantidades.containsKey(p["id"]))
       .fold(0.0, (suma, p) => suma + (p["precio"] as num) * cantidades[p["id"]]!);
 
-  /// Tarjeta con número de paso y título
   Widget paso(int numero, String titulo, Widget contenido) {
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -194,7 +188,6 @@ class _PedidoPageState extends State<PedidoPage> {
       onChanged: (v) => setState(() => clienteId = v),
     );
 
-    // 2. Productos con botones - y +
     final seccionProductos = Column(
       children: [
         for (final p in productos)
@@ -222,7 +215,6 @@ class _PedidoPageState extends State<PedidoPage> {
                 ),
                 IconButton(
                   icon: const Icon(Icons.add_circle_outline),
-                  // No deja pedir más de lo que hay en stock
                   onPressed: (cantidades[p["id"]] ?? 0) < (stock[p["id"]] ?? 0)
                       ? () => cambiarCantidad(p["id"], 1)
                       : null,
@@ -233,7 +225,6 @@ class _PedidoPageState extends State<PedidoPage> {
       ],
     );
 
-    // 3. Destino: mapa + dirección + distancias
     final seccionDestino = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -247,7 +238,6 @@ class _PedidoPageState extends State<PedidoPage> {
               options: MapOptions(
                 initialCenter: const LatLng(-1.0, -78.6),
                 initialZoom: 7,
-                // Sin zoom con la rueda del mouse, así la página se desplaza normal
                 interactionOptions: const InteractionOptions(
                     flags: InteractiveFlag.all & ~InteractiveFlag.scrollWheelZoom),
                 onTap: (_, punto) => seleccionarDestino(punto),
@@ -298,7 +288,6 @@ class _PedidoPageState extends State<PedidoPage> {
           child: ListView(
             padding: const EdgeInsets.all(12),
             children: [
-              // El cliente ya inició sesión: no se le muestra el paso de elegir cliente
               if (Api.esAdmin) paso(1, "Cliente", seccionCliente),
               paso(Api.esAdmin ? 2 : 1, "Productos y cantidades", seccionProductos),
               paso(Api.esAdmin ? 3 : 2, "Destino de entrega", seccionDestino),

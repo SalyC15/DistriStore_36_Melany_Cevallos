@@ -1,7 +1,4 @@
-# =========================================================
-# Servicio de LOGÍSTICA (REST) - Puerto 5005
-# Calcula distancias destino-sucursal y registra despachos
-# =========================================================
+
 import math
 import os
 

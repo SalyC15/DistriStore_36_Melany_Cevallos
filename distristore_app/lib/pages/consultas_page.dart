@@ -17,7 +17,7 @@ class ConsultasPage extends StatelessWidget {
             Tab(text: "Pedidos"),
             Tab(text: "Facturas"),
             Tab(text: "Despachos"),
-            Tab(text: "Historial (Mongo)"),
+            Tab(text: "Historial "),
           ]),
         ),
         body: TabBarView(children: [
@@ -54,7 +54,6 @@ class ConsultasPage extends StatelessWidget {
   }
 }
 
-/// Lista sencilla que carga datos de una ruta de la API
 class Lista extends StatefulWidget {
   final String ruta;
   final String Function(Map) titulo;
@@ -118,7 +117,6 @@ class _ListaState extends State<Lista> {
   }
 }
 
-/// Detalle de un pedido con su factura (XML) y despacho
 class DetallePedidoPage extends StatefulWidget {
   final int pedidoId;
   const DetallePedidoPage({super.key, required this.pedidoId});

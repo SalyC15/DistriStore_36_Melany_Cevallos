@@ -1,4 +1,3 @@
-# Validación de JWT (mismo archivo en los servicios que lo necesitan)
 import os
 from functools import wraps
 

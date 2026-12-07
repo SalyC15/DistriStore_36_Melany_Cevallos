@@ -1,16 +1,12 @@
 import 'package:flutter/material.dart';
 import '../api.dart';
 
-/// Describe un campo del formulario
 class Campo {
   final String clave;
   final String etiqueta;
   final bool numero;
   const Campo(this.clave, this.etiqueta, {this.numero = false});
 }
-
-/// Pantalla CRUD reutilizable: listar, registrar, modificar y desactivar.
-/// Se usa para categorías, productos, sucursales, clientes e inventarios.
 class CrudPage extends StatefulWidget {
   final String titulo;
   final String ruta;
@@ -47,7 +43,7 @@ class _CrudPageState extends State<CrudPage> {
       if (mounted) setState(() => cargando = false);
     }
   }
-
+  
   String tituloDe(Map item) {
     if (item["nombre"] != null) return item["nombre"].toString();
     if (item["nombres"] != null) return item["nombres"].toString();

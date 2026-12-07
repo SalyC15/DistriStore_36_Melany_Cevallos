@@ -1,9 +1,4 @@
-# =========================================================
-# Servicio de FACTURACIÓN (SOAP) - puerto 5004
-# La factura se arma igual que en la práctica de la Unidad 4
-# (validar_datos, crear_factura_xml, formatear_xml).
-# Encima solo se agrega lo mínimo de SOAP: el WSDL y el sobre (Envelope).
-# =========================================================
+
 import os
 import xml.etree.ElementTree as ET
 from xml.dom import minidom
@@ -20,7 +15,6 @@ NS_SOAP = "http://schemas.xmlsoap.org/soap/envelope/"
 PUERTO = int(os.getenv("PUERTO", 5004))
 
 
-# ---------- Igual que en la diapositiva ----------
 def validar_datos(datos):
     errores = []
     if not datos.get("numero"):
@@ -80,7 +74,6 @@ def crear_factura_xml(datos):
     return formatear_xml(factura)
 
 
-# ---------- Lo mínimo de SOAP ----------
 def sobre_soap(contenido_xml, codigo=200):
     """Mete la respuesta dentro de <soap:Envelope><soap:Body> ... </soap:Body></soap:Envelope>."""
     contenido_xml = contenido_xml.replace('<?xml version="1.0" ?>', "")
@@ -91,14 +84,12 @@ def sobre_soap(contenido_xml, codigo=200):
 
 @app.route("/soap", methods=["GET"])
 def wsdl():
-    # El contrato del servicio (WSDL) está en el archivo factura.wsdl
     with open(os.path.join(os.path.dirname(__file__), "factura.wsdl"), encoding="utf-8") as f:
         return Response(f.read().replace("PUERTO", str(PUERTO)), mimetype="text/xml")
 
 
 @app.route("/soap", methods=["POST"])
 def generar_factura():
-    # 1. Leer los datos del mensaje SOAP y pasarlos a un diccionario (como el JSON de la diapositiva)
     try:
         peticion = ET.fromstring(request.data).find(f"{{{NS_SOAP}}}Body/GenerarFactura")
         datos = {
@@ -111,12 +102,10 @@ def generar_factura():
     except Exception:
         errores = ["El mensaje SOAP no tiene el formato esperado."]
 
-    # 2. Si hay errores se responde un SOAP Fault
     if errores:
         fault = f"<soap:Fault><faultcode>soap:Client</faultcode><faultstring>{' '.join(errores)}</faultstring></soap:Fault>"
         return sobre_soap(fault, 500)
 
-    # 3. Si todo está bien se responde la factura XML dentro del sobre SOAP
     return sobre_soap(f"<GenerarFacturaResponse>{crear_factura_xml(datos)}</GenerarFacturaResponse>")
 
 

@@ -1,4 +1,3 @@
-# Productor Kafka: publica los pedidos confirmados en el tópico "pedidos_confirmados"
 import json
 import os
 import time
@@ -7,7 +6,7 @@ from kafka import KafkaProducer
 
 TOPICO = "pedidos_confirmados"
 productor = None
-ultimo_fallo = 0   # si Kafka está caído no se vuelve a intentar durante 30 s
+ultimo_fallo = 0   
 
 
 def publicar_pedido(evento):

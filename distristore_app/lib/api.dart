@@ -2,8 +2,6 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
-/// Todas las llamadas pasan por la IP VIRTUAL (Keepalived + NGINX).
-/// Esta dirección NO cambia durante las pruebas de balanceo y failover.
 class Api {
   static const String baseUrl = "http://192.168.100.200";
 
@@ -27,7 +25,7 @@ class Api {
   }
 
   static Uri _url(String ruta) => Uri.parse("$baseUrl$ruta");
-  static const _espera = Duration(seconds: 60); // el pedido hace varias consultas a Supabase
+  static const _espera = Duration(seconds: 60); 
 
   static Future<dynamic> get(String ruta) async =>
       _procesar(await http.get(_url(ruta), headers: _headers).timeout(_espera));
@@ -55,7 +53,6 @@ class Api {
   }
 }
 
-/// Quita el "Exception: " del mensaje para mostrarlo al usuario
 String mensajeError(Object e) => e.toString().replaceFirst("Exception: ", "");
 
 void mostrarMensaje(BuildContext context, String texto) {

@@ -4,8 +4,7 @@ import 'package:latlong2/latlong.dart';
 import '../api.dart';
 import 'botones_zoom.dart';
 
-/// Mapa con las sucursales (marcadores obtenidos desde la API).
-/// Al tocar una sucursal se consulta su inventario.
+
 class MapaPage extends StatefulWidget {
   const MapaPage({super.key});
 

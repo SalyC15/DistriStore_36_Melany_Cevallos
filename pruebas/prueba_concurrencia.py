@@ -1,8 +1,4 @@
-# Prueba de concurrencia: dos pedidos AL MISMO TIEMPO por la última unidad
-# del producto 12 (Motorola G54, solo 1 unidad en Sucursal Ambato).
-# Resultado esperado: un pedido 201 (aceptado) y el otro 409 (rechazado).
-#
-# Uso:  python prueba_concurrencia.py http://IP_VIRTUAL
+L
 import sys
 import threading
 
@@ -20,8 +16,7 @@ pedido = {
     "destino": {"direccion": "Centro de Ambato", "latitud": -1.2417, "longitud": -78.6197},
 }
 
-barrera = threading.Barrier(2)   # para que los dos hilos salgan exactamente juntos
-
+barrera = threading.Barrier(2)
 
 def enviar(cliente_id):
     datos = dict(pedido, cliente_id=cliente_id)

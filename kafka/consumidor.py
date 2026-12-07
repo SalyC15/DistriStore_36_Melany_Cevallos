@@ -1,8 +1,4 @@
-# =========================================================
-# Consumidor Kafka -> MongoDB Atlas
-# Lee el tópico "pedidos_confirmados" y guarda/actualiza el historial.
-# Usa pedido_id como clave: si el mismo pedido llega dos veces, se actualiza (no se duplica).
-# =========================================================
+
 import json
 import os
 

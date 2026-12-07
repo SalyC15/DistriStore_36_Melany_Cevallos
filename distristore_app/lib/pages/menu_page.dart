@@ -13,7 +13,6 @@ class MenuPage extends StatelessWidget {
     Navigator.push(context, MaterialPageRoute(builder: (_) => pagina));
   }
 
-  /// Muestra qué instancia de pedidos respondió (sirve para probar el balanceo)
   Future<void> verificarHealth(BuildContext context) async {
     try {
       final datos = await Api.get("/api/health");
@@ -27,7 +26,6 @@ class MenuPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Pantallas solo para el administrador (CRUD)
     final opcionesAdmin = <Map<String, dynamic>>[
       {
         "titulo": "Categorías",
@@ -95,14 +93,12 @@ class MenuPage extends StatelessWidget {
       },
     ];
 
-    // Pantallas para todos (admin y cliente)
     final opcionesComunes = <Map<String, dynamic>>[
       {"titulo": "Mapa de sucursales", "icono": Icons.map, "pagina": const MapaPage()},
       {"titulo": "Nuevo pedido", "icono": Icons.add_shopping_cart, "pagina": const PedidoPage()},
       {"titulo": "Consultas", "icono": Icons.receipt_long, "pagina": const ConsultasPage()},
     ];
 
-    // El cliente solo ve el mapa, su nuevo pedido y sus consultas; el admin ve todo
     final opciones = [if (Api.esAdmin) ...opcionesAdmin, ...opcionesComunes];
 
     return Scaffold(
