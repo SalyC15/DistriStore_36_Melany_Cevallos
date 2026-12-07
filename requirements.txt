@@ -1,0 +1,8 @@
+# Todas las librerías de Python del proyecto (se instalan una sola vez en el venv)
+flask
+psycopg2-binary
+python-dotenv
+PyJWT
+requests
+kafka-python
+pymongo
