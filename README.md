@@ -15,7 +15,8 @@ Sistema distribuido de gestión comercial y logística georreferenciada.
 5. `cd nginx && docker compose up -d` en cada VM.
 6. Copiar la configuración de `keepalived/` y `sudo systemctl restart keepalived`.
 7. En VM2: `cd kafka && docker compose up -d && python consumidor.py`
-8. Flutter: `flutter pub get && flutter run` (baseUrl = IP virtual en `lib/api.dart`).
+8. Flutter (carpeta `distristore_app`): `flutter pub get && flutter run -d chrome` (baseUrl = IP virtual en `lib/api.dart`).
+9. Si cambian las IPs: `./cambiar_ips.sh IP_VM1 IP_VM2` en cada VM.
 
 Detalle completo y pruebas de la rúbrica: **GUIA_PASO_A_PASO.md**
 
